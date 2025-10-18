@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>💡 Ставки от AI</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --accent-color: #10b981;
+            --accent-dark: #059669;
+            --accent-light: #34d399;
+            --accent-color-rgb: 16, 185, 129;
+        }
+        
+        body.theme-ufc {
+            --accent-color: #ef4444;
+            --accent-dark: #dc2626;
+            --accent-light: #f87171;
+            --accent-color-rgb: 239, 68, 68;
+        }
+        
+        body.theme-cs2 {
+            --accent-color: #f59e0b;
+            --accent-dark: #d97706;
+            --accent-light: #fbbf24;
+            --accent-color-rgb: 245, 158, 11;
+        }
+        
+        body.theme-dota {
+            --accent-color: #a855f7;
+            --accent-dark: #9333ea;
+            --accent-light: #c084fc;
+            --accent-color-rgb: 168, 85, 247;
+        }
+        
+        body.theme-hockey {
+            --accent-color: #06b6d4;
+            --accent-dark: #0891b2;
+            --accent-light: #22d3ee;
+            --accent-color-rgb: 6, 182, 212;
+        }
+        
+        body.theme-boxing {
+            --accent-color: #dc2626;
+            --accent-dark: #b91c1c;
+            --accent-light: #f87171;
+            --accent-color-rgb: 220, 38, 38;
+        }
+        
+        body.theme-basketball {
+            --accent-color: #f97316;
+            --accent-dark: #ea580c;
+            --accent-light: #fb923c;
+            --accent-color-rgb: 249, 115, 22;
+        }
+        
+        body {
+            background: linear-gradient(180deg, #1a1f2e 0%, #161b28 100%);
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+        }
+        .card {
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(51, 65, 85, 0.5);
+            border-radius: 12px;
+        }
+        .upload-container {
+            background: #232d3f;
+            border: 2px dashed rgba(100, 116, 139, 0.4);
+            border-radius: 12px;
+            transition: all 0.3s ease, border-color 0.5s ease;
+        }
+        .upload-container:hover {
+            border-color: rgba(var(--accent-color-rgb), 0.5);
+        }
+        .upload-container.dragover {
+            background: rgba(var(--accent-color-rgb), 0.1);
+            border-color: var(--accent-color);
+        }
+        .preview-image {
+            width: 100%;
+            max-height: 180px;
+            object-fit: contain;
+            border-radius: 8px;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, var(--accent-color) 0%, var(--accent-dark) 100%);
+            box-shadow: 0 4px 16px rgba(var(--accent-color-rgb), 0.3);
+            border: none;
+            color: white;
+            font-weight: 600;
+            font-size: 15px;
+            padding: 14px;
+            border-radius: 8px;
+            width: 100%;
+            cursor: pointer;
+            transition: all 0.5s ease;
+        }
+        .btn-primary:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(var(--accent-color-rgb), 0.4);
+        }
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+        .spinner {
+            border: 2px solid rgba(255,255,255,0.2);
+            border-top: 2px solid white;
+            border-radius: 50%;
+            width: 14px;
+            height: 14px;
+            animation: spin 0.8s linear infinite;
+            display: inline-block;
+            margin-left: 6px;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .progress-bar {
+            height: 6px;
+            background: rgba(var(--accent-color-rgb), 0.2);
+            border-radius: 3px;
+            overflow: hidden;
+            transition: background 0.5s ease;
+        }
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--accent-color) 0%, var(--accent-light) 100%);
+            border-radius: 3px;
+            transition: width 0.6s ease, background 0.5s ease;
+        }
+        .stat-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 600;
+        }
+        .confidence-high {
+            background: rgba(var(--accent-color-rgb), 0.2);
+            color: var(--accent-color);
+            transition: all 0.5s ease;
+        }
+        #analyticsText strong {
+            color: #fff;
+            font-weight: 600;
+        }
+        #analyticsText br {
+            margin-bottom: 4px;
+        }
+    </style>
+</head>
+<body class="min-h-screen">
+    <div class="max-w-md mx-auto px-4 py-4">
+        <!-- Header -->
+        <div class="flex items-center justify-between mb-5">
+            <div class="flex items-center gap-2">
+                <span class="text-xl">💡</span>
+                <h1 class="text-emerald-400 text-lg font-bold">Ставки от AI</h1>
+            </div>
+            <div id="langSelector" class="flex items-center gap-2 px-3 py-1 rounded-full cursor-pointer hover:bg-opacity-80 transition" style="background: rgba(30, 41, 59, 0.8);">
+                <span id="currentFlag" style="font-size: 14px;">🇷🇺</span>
+                <span id="currentLangName" class="text-gray-300 text-xs font-medium">RU</span>
+            </div>
+        </div>
+
+        <!-- Language Modal -->
+        <div id="langModal" class="hidden fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-50" style="backdrop-filter: blur(5px);">
+            <div class="card p-6 max-w-sm w-full mx-4">
+                <h2 class="text-white text-lg font-bold mb-4 text-center">Выберите язык / Choose language</h2>
+                <div id="langList" class="space-y-2 max-h-96 overflow-y-auto">
+                    <!-- Languages will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Category -->
+        <div class="mb-4">
+            <select id="categorySelect" class="category-select bg-slate-800 text-gray-300 text-sm px-3 py-2 rounded-lg border border-slate-700 focus:outline-none cursor-pointer transition-colors" style="border-color: var(--accent-color);">
+                <option value="football">⚽ Футбол</option>
+                <option value="ufc">🥊 UFC</option>
+                <option value="cs2">🎮 CS 2</option>
+                <option value="dota">⚔️ Dota 2</option>
+                <option value="hockey">🏒 Хоккей</option>
+                <option value="boxing">🥊 Бокс</option>
+                <option value="basketball">🏀 Баскетбол</option>
+            </select>
+        </div>
+
+        <!-- Upload Container -->
+        <div id="uploadArea" class="upload-container p-6 mb-4 cursor-pointer">
+            <input type="file" id="fileInput" accept="image/*" class="hidden">
+            
+            <!-- Upload Prompt -->
+            <div id="uploadPrompt" class="text-center">
+                <svg class="mx-auto h-10 w-10 text-gray-500 mb-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                </svg>
+                <p class="text-white text-sm mb-1">📸 Загрузите изображение события</p>
+                <p class="text-gray-500 text-xs">Или просто вставьте скриншот (Ctrl + V)</p>
+            </div>
+
+            <!-- Image Preview -->
+            <div id="imagePreview" class="hidden text-center">
+                <img id="previewImg" class="preview-image mb-3">
+                <button id="changeImageBtn" class="text-emerald-400 text-xs hover:text-emerald-300">
+                    📤 Попробовать другое изображение
+                </button>
+            </div>
+        </div>
+
+        <!-- Analyze Button -->
+        <button id="analyzeBtn" class="btn-primary hidden">
+            <span id="btnText">🔍 Проанализировать ставку</span>
+            <span id="btnSpinner" class="spinner hidden"></span>
+        </button>
+
+        <!-- Attempts Counter (always visible) -->
+        <div id="attemptsInfo" class="text-center text-gray-400 text-xs mt-3 mb-4 hidden">
+            <span id="attemptsLabelMain">Попыток сегодня:</span> <span id="attemptsCounterMain" class="text-emerald-400 font-semibold">10 из 10</span>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="hidden">
+            <!-- Confidence & Signal -->
+            <div class="grid grid-cols-2 gap-3 mb-4">
+                <!-- Confidence -->
+                <div class="card p-4">
+                    <div class="text-gray-400 text-xs mb-1">УВЕРЕННОСТЬ AI</div>
+                    <div id="confidenceValue" class="text-white text-2xl font-bold">70%</div>
+                </div>
+                <!-- Signal -->
+                <div class="card p-4">
+                    <div class="text-gray-400 text-xs mb-1">НАДЕЖНЫЙ СИГНАЛ</div>
+                    <div id="signalValue" class="text-white text-sm font-semibold leading-tight">Тотал меньше 2.5</div>
+                </div>
+            </div>
+
+            <!-- Events Stats -->
+            <div class="card p-4 mb-4">
+                <div class="text-gray-400 text-xs mb-3">% СОБЫТИЙ</div>
+                <div id="eventStats" class="space-y-3">
+                    <!-- Dynamic stats will be inserted here -->
+                </div>
+            </div>
+
+            <!-- AI Analytics -->
+            <div class="card p-4 mb-4">
+                <div class="flex items-center gap-2 mb-3">
+                    <span class="text-lg">🤖</span>
+                    <h3 class="text-white font-bold text-sm">AI АНАЛИТИКА</h3>
+                </div>
+                <div id="analyticsText" class="text-gray-300 text-xs leading-relaxed"></div>
+            </div>
+
+            <!-- Footer -->
+            <div class="text-center text-gray-500 text-xs py-4">
+                <span id="attemptsLabel">Осталось попыток на сегодня:</span> <span id="attemptsCounter" class="text-white font-semibold">10 из 10</span>
+            </div>
+        </div>
+
+        <!-- Error Area -->
+        <div id="errorArea" class="hidden mt-4">
+            <div class="card p-4 border-red-900">
+                <p id="errorText" class="text-red-400 text-sm text-center"></p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ========== МУЛЬТИЯЗЫЧНОСТЬ ==========
+        const translations = {
+            ru: {
+                title: 'Ставки от AI',
+                categoryFootball: '⚽ Футбол',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Хоккей',
+                categoryBoxing: '🥊 Бокс',
+                categoryBasketball: '🏀 Баскетбол',
+                uploadTitle: '📸 Загрузите изображение события',
+                uploadSubtitle: 'Или просто вставьте скриншот (Ctrl + V)',
+                changeImage: '📤 Попробовать другое изображение',
+                analyzeBtn: '🔍 Проанализировать ставку',
+                analyzing: 'Анализируем...',
+                confidence: 'УВЕРЕННОСТЬ AI',
+                signal: 'НАДЕЖНЫЙ СИГНАЛ',
+                events: '% СОБЫТИЙ',
+                analytics: 'AI АНАЛИТИКА',
+                attemptsToday: 'Попыток сегодня:',
+                attemptsLeft: 'Осталось попыток на сегодня:',
+                unlimited: 'Безлимит',
+                errorSize: 'Размер файла не должен превышать 10MB',
+                errorImage: 'Пожалуйста, выберите изображение'
+            },
+            en: {
+                title: 'AI Betting',
+                categoryFootball: '⚽ Football',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Hockey',
+                categoryBoxing: '🥊 Boxing',
+                categoryBasketball: '🏀 Basketball',
+                uploadTitle: '📸 Upload event image',
+                uploadSubtitle: 'Or just paste a screenshot (Ctrl + V)',
+                changeImage: '📤 Try another image',
+                analyzeBtn: '🔍 Analyze bet',
+                analyzing: 'Analyzing...',
+                confidence: 'AI CONFIDENCE',
+                signal: 'RELIABLE SIGNAL',
+                events: '% EVENTS',
+                analytics: 'AI ANALYTICS',
+                attemptsToday: 'Attempts today:',
+                attemptsLeft: 'Attempts left today:',
+                unlimited: 'Unlimited',
+                errorSize: 'File size must not exceed 10MB',
+                errorImage: 'Please select an image'
+            },
+            hi: {
+                title: 'AI से दांव',
+                categoryFootball: '⚽ फुटबॉल',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 हॉकी',
+                categoryBoxing: '🥊 मुक्केबाजी',
+                categoryBasketball: '🏀 बास्केटबॉल',
+                uploadTitle: '📸 इवेंट छवि अपलोड करें',
+                uploadSubtitle: 'या बस एक स्क्रीनशॉट पेस्ट करें (Ctrl + V)',
+                changeImage: '📤 दूसरी छवि आज़माएं',
+                analyzeBtn: '🔍 दांव का विश्लेषण करें',
+                analyzing: 'विश्लेषण कर रहे हैं...',
+                confidence: 'AI विश्वास',
+                signal: 'विश्वसनीय संकेत',
+                events: '% घटनाएं',
+                analytics: 'AI विश्लेषण',
+                attemptsToday: 'आज के प्रयास:',
+                attemptsLeft: 'आज शेष प्रयास:',
+                unlimited: 'असीमित',
+                errorSize: 'फ़ाइल का आकार 10MB से अधिक नहीं होना चाहिए',
+                errorImage: 'कृपया एक छवि चुनें'
+            },
+            es: {
+                title: 'Apuestas IA',
+                categoryFootball: '⚽ Fútbol',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Hockey',
+                categoryBoxing: '🥊 Boxeo',
+                categoryBasketball: '🏀 Baloncesto',
+                uploadTitle: '📸 Subir imagen del evento',
+                uploadSubtitle: 'O simplemente pega una captura (Ctrl + V)',
+                changeImage: '📤 Probar otra imagen',
+                analyzeBtn: '🔍 Analizar apuesta',
+                analyzing: 'Analizando...',
+                confidence: 'CONFIANZA IA',
+                signal: 'SEÑAL CONFIABLE',
+                events: '% EVENTOS',
+                analytics: 'ANÁLISIS IA',
+                attemptsToday: 'Intentos hoy:',
+                attemptsLeft: 'Intentos restantes hoy:',
+                unlimited: 'Ilimitado',
+                errorSize: 'El tamaño del archivo no debe superar los 10MB',
+                errorImage: 'Por favor selecciona una imagen'
+            },
+            az: {
+                title: 'AI Mərcləri',
+                categoryFootball: '⚽ Futbol',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Xokkey',
+                categoryBoxing: '🥊 Boks',
+                categoryBasketball: '🏀 Basketbol',
+                uploadTitle: '📸 Tədbir şəklini yükləyin',
+                uploadSubtitle: 'Və ya sadəcə ekran görüntüsü yapışdırın (Ctrl + V)',
+                changeImage: '📤 Başqa şəkil sınayın',
+                analyzeBtn: '🔍 Mərci təhlil edin',
+                analyzing: 'Təhlil edilir...',
+                confidence: 'AI ƏMINLIK',
+                signal: 'ETİBARLI SİQNAL',
+                events: '% HADİSƏLƏR',
+                analytics: 'AI TƏHLİL',
+                attemptsToday: 'Bu gün cəhdlər:',
+                attemptsLeft: 'Bu gün qalan cəhdlər:',
+                unlimited: 'Limitsiz',
+                errorSize: 'Fayl ölçüsü 10MB-dan çox olmamalıdır',
+                errorImage: 'Zəhmət olmasa şəkil seçin'
+            },
+            pt: {
+                title: 'Apostas IA',
+                categoryFootball: '⚽ Futebol',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Hóquei',
+                categoryBoxing: '🥊 Boxe',
+                categoryBasketball: '🏀 Basquete',
+                uploadTitle: '📸 Carregar imagem do evento',
+                uploadSubtitle: 'Ou apenas cole uma captura (Ctrl + V)',
+                changeImage: '📤 Tentar outra imagem',
+                analyzeBtn: '🔍 Analisar aposta',
+                analyzing: 'Analisando...',
+                confidence: 'CONFIANÇA IA',
+                signal: 'SINAL CONFIÁVEL',
+                events: '% EVENTOS',
+                analytics: 'ANÁLISE IA',
+                attemptsToday: 'Tentativas hoje:',
+                attemptsLeft: 'Tentativas restantes hoje:',
+                unlimited: 'Ilimitado',
+                errorSize: 'O tamanho do arquivo não deve exceder 10MB',
+                errorImage: 'Por favor, selecione uma imagem'
+            },
+            tr: {
+                title: 'AI Bahisleri',
+                categoryFootball: '⚽ Futbol',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Hokey',
+                categoryBoxing: '🥊 Boks',
+                categoryBasketball: '🏀 Basketbol',
+                uploadTitle: '📸 Etkinlik görselini yükleyin',
+                uploadSubtitle: 'Veya sadece ekran görüntüsü yapıştırın (Ctrl + V)',
+                changeImage: '📤 Başka resim deneyin',
+                analyzeBtn: '🔍 Bahsi analiz et',
+                analyzing: 'Analiz ediliyor...',
+                confidence: 'AI GÜVENİ',
+                signal: 'GÜVENİLİR SİNYAL',
+                events: '% OLAYLAR',
+                analytics: 'AI ANALİZ',
+                attemptsToday: 'Bugün denemeler:',
+                attemptsLeft: 'Bugün kalan denemeler:',
+                unlimited: 'Sınırsız',
+                errorSize: 'Dosya boyutu 10MB\'ı geçmemelidir',
+                errorImage: 'Lütfen bir resim seçin'
+            },
+            ar: {
+                title: 'رهانات الذكاء الاصطناعي',
+                categoryFootball: '⚽ كرة القدم',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 هوكي',
+                categoryBoxing: '🥊 ملاكمة',
+                categoryBasketball: '🏀 كرة السلة',
+                uploadTitle: '📸 تحميل صورة الحدث',
+                uploadSubtitle: 'أو قم بلصق لقطة شاشة (Ctrl + V)',
+                changeImage: '📤 جرب صورة أخرى',
+                analyzeBtn: '🔍 تحليل الرهان',
+                analyzing: 'جارٍ التحليل...',
+                confidence: 'ثقة الذكاء الاصطناعي',
+                signal: 'إشارة موثوقة',
+                events: '% الأحداث',
+                analytics: 'تحليل الذكاء الاصطناعي',
+                attemptsToday: 'المحاولات اليوم:',
+                attemptsLeft: 'المحاولات المتبقية اليوم:',
+                unlimited: 'غير محدود',
+                errorSize: 'يجب ألا يتجاوز حجم الملف 10 ميجابايت',
+                errorImage: 'الرجاء تحديد صورة'
+            },
+            uz: {
+                title: 'AI Tikish',
+                categoryFootball: '⚽ Futbol',
+                categoryUFC: '🥊 UFC',
+                categoryCS2: '🎮 CS 2',
+                categoryDota: '⚔️ Dota 2',
+                categoryHockey: '🏒 Xokkey',
+                categoryBoxing: '🥊 Boks',
+                categoryBasketball: '🏀 Basketbol',
+                uploadTitle: '📸 Tadbir rasmini yuklang',
+                uploadSubtitle: 'Yoki shunchaki ekran tasvirini joylashtiring (Ctrl + V)',
+                changeImage: '📤 Boshqa rasmni sinab ko\'ring',
+                analyzeBtn: '🔍 Tikishni tahlil qiling',
+                analyzing: 'Tahlil qilinmoqda...',
+                confidence: 'AI ISHONCH',
+                signal: 'ISHONCHLI SIGNAL',
+                events: '% HODISALAR',
+                analytics: 'AI TAHLIL',
+                attemptsToday: 'Bugun urinishlar:',
+                attemptsLeft: 'Bugun qolgan urinishlar:',
+                unlimited: 'Cheksiz',
+                errorSize: 'Fayl hajmi 10MB dan oshmasligi kerak',
+                errorImage: 'Iltimos, rasm tanlang'
+            }
+        };
+
+        // Бразильский португальский (копия pt)
+        translations.br = { ...translations.pt };
+
+        // Языковые флаги и коды
+        const languages = [
+            { code: 'ru', flag: '🇷🇺', name: 'RU' },
+            { code: 'en', flag: '🇬🇧', name: 'EN' },
+            { code: 'hi', flag: '🇮🇳', name: 'HI' },
+            { code: 'es', flag: '🇪🇸', name: 'ES' },
+            { code: 'az', flag: '🇦🇿', name: 'AZ' },
+            { code: 'pt', flag: '🇵🇹', name: 'PT' },
+            { code: 'br', flag: '🇧🇷', name: 'BR' },
+            { code: 'tr', flag: '🇹🇷', name: 'TR' },
+            { code: 'ar', flag: '🇸🇦', name: 'AR' },
+            { code: 'uz', flag: '🇺🇿', name: 'UZ' }
+        ];
+
+        // Текущий язык (по умолчанию русский)
+        let currentLang = localStorage.getItem('language') || 'ru';
+
+        // Функция обновления текстов
+        function updateTexts() {
+            const t = translations[currentLang];
+            
+            // Заголовок и категория
+            const h1 = document.querySelector('h1');
+            if (h1) h1.textContent = t.title;
+            
+            const categorySelect = document.getElementById('categorySelect');
+            if (categorySelect) {
+                categorySelect.options[0].text = t.categoryFootball;
+                categorySelect.options[1].text = t.categoryUFC;
+                categorySelect.options[2].text = t.categoryCS2;
+                categorySelect.options[3].text = t.categoryDota;
+                categorySelect.options[4].text = t.categoryHockey;
+                categorySelect.options[5].text = t.categoryBoxing;
+                categorySelect.options[6].text = t.categoryBasketball;
+            }
+            
+            // Загрузка изображения
+            const uploadPrompt = document.getElementById('uploadPrompt');
+            if (uploadPrompt) {
+                const uploadTexts = uploadPrompt.querySelectorAll('p');
+                if (uploadTexts[0]) uploadTexts[0].textContent = t.uploadTitle;
+                if (uploadTexts[1]) uploadTexts[1].textContent = t.uploadSubtitle;
+            }
+            
+            const changeImageBtn = document.getElementById('changeImageBtn');
+            if (changeImageBtn) changeImageBtn.textContent = t.changeImage;
+            
+            const btnTextEl = document.getElementById('btnText');
+            const analyzeBtnEl = document.getElementById('analyzeBtn');
+            if (btnTextEl && (!analyzeBtnEl || !analyzeBtnEl.disabled)) btnTextEl.textContent = t.analyzeBtn;
+            
+            // Счетчики попыток
+            const attemptsLabelMain = document.getElementById('attemptsLabelMain');
+            if (attemptsLabelMain) attemptsLabelMain.textContent = t.attemptsToday;
+            
+            const attemptsLabel = document.getElementById('attemptsLabel');
+            if (attemptsLabel) attemptsLabel.textContent = t.attemptsLeft;
+            
+            // Секция результатов
+            const confidenceLabels = document.querySelectorAll('.text-gray-400.text-xs.mb-1');
+            if (confidenceLabels[0]) confidenceLabels[0].textContent = t.confidence;
+            if (confidenceLabels[1]) confidenceLabels[1].textContent = t.signal;
+            
+            const eventsLabel = document.querySelectorAll('.text-gray-400.text-xs.mb-3')[0];
+            if (eventsLabel) eventsLabel.textContent = t.events;
+            
+            const analyticsTitle = document.querySelector('h3.text-white');
+            if (analyticsTitle) analyticsTitle.textContent = t.analytics;
+        }
+
+        // ========== КОНФИГУРАЦИЯ API ==========
+        // Для webapp все запросы идут к текущему серверу
+      const urlParams = new URLSearchParams(window.location.search);
+      const serverFromUrl = urlParams.get('server');
+
+      let API_BASE = serverFromUrl || 'http://localhost:5000';
+
+console.log('🔗 API_BASE:', API_BASE);
+
+        // ========== DOM ЭЛЕМЕНТЫ ==========
+        // Инициализация Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        tg.expand();
+        
+        // Получаем user_id из Telegram
+        let userId = null;
+        try {
+            if (tg.initDataUnsafe && tg.initDataUnsafe.user) {
+                userId = tg.initDataUnsafe.user.id;
+                console.log('Telegram User ID:', userId);
+            } else {
+                console.warn('Не удалось получить user_id из Telegram WebApp');
+            }
+        } catch (e) {
+            console.error('Ошибка получения user_id:', e);
+        }
+
+        const uploadArea = document.getElementById('uploadArea');
+        const fileInput = document.getElementById('fileInput');
+        const uploadPrompt = document.getElementById('uploadPrompt');
+        const imagePreview = document.getElementById('imagePreview');
+        const previewImg = document.getElementById('previewImg');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        const changeImageBtn = document.getElementById('changeImageBtn');
+        const btnText = document.getElementById('btnText');
+        const btnSpinner = document.getElementById('btnSpinner');
+        const resultsSection = document.getElementById('resultsSection');
+        const confidenceValue = document.getElementById('confidenceValue');
+        const signalValue = document.getElementById('signalValue');
+        const eventStats = document.getElementById('eventStats');
+        const analyticsText = document.getElementById('analyticsText');
+        const errorArea = document.getElementById('errorArea');
+        const errorText = document.getElementById('errorText');
+        const attemptsCounter = document.getElementById('attemptsCounter');
+        const attemptsCounterMain = document.getElementById('attemptsCounterMain');
+        const attemptsInfo = document.getElementById('attemptsInfo');
+
+        let selectedFile = null;
+
+        // Инициализация счетчика попыток - теперь получаем с сервера
+        async function initAttempts() {
+            attemptsCounter.textContent = '⏳';
+            attemptsCounterMain.textContent = '⏳';
+            
+            try {
+                const url = userId ? `/attempts?user_id=${userId}` : '/attempts';
+                const response = await fetch(`${API_BASE}${url}`);
+
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    updateAttemptsDisplay(data.attempts);
+                }
+            } catch (error) {
+                console.error('Ошибка загрузки информации о попытках:', error);
+                
+                setTimeout(() => {
+                    initAttempts();
+                }, 2000);
+            }
+        }
+
+        // Обновление отображения счетчика
+        function updateAttemptsDisplay(attemptsData) {
+            const remaining = attemptsData.remaining;
+            const total = attemptsData.total;
+            const unlimited = attemptsData.unlimited || false;
+            const t = translations[currentLang];
+            
+            // Если безлимит - показываем "Безлимит"
+            if (unlimited || remaining === -1) {
+                const counterText = t.unlimited;
+                attemptsCounter.textContent = counterText;
+                attemptsCounterMain.textContent = counterText;
+                
+                // Золотой цвет для безлимита
+                attemptsCounter.classList.add('text-yellow-400');
+                attemptsCounter.classList.remove('text-red-400', 'text-white');
+                attemptsCounterMain.classList.add('text-yellow-400');
+                attemptsCounterMain.classList.remove('text-red-400', 'text-emerald-400');
+                
+                return -1; // Возвращаем -1 для безлимита
+            }
+            
+            const counterText = `${remaining} из ${total}`;
+            
+            // Обновляем оба счетчика
+            attemptsCounter.textContent = counterText;
+            attemptsCounterMain.textContent = counterText;
+            
+            // Меняем цвет в зависимости от остатка
+            if (remaining <= 2) {
+                attemptsCounter.classList.add('text-red-400');
+                attemptsCounter.classList.remove('text-yellow-400', 'text-white');
+                attemptsCounterMain.classList.add('text-red-400');
+                attemptsCounterMain.classList.remove('text-yellow-400', 'text-emerald-400');
+            } else if (remaining <= 5) {
+                attemptsCounter.classList.add('text-yellow-400');
+                attemptsCounter.classList.remove('text-red-400', 'text-white');
+                attemptsCounterMain.classList.add('text-yellow-400');
+                attemptsCounterMain.classList.remove('text-red-400', 'text-emerald-400');
+            } else {
+                attemptsCounter.classList.add('text-white');
+                attemptsCounter.classList.remove('text-red-400', 'text-yellow-400');
+                attemptsCounterMain.classList.add('text-emerald-400');
+                attemptsCounterMain.classList.remove('text-red-400', 'text-yellow-400');
+            }
+            
+            return remaining;
+        }
+
+        // ========== ЯЗЫКОВОЙ ПЕРЕКЛЮЧАТЕЛЬ ==========
+        const langSelector = document.getElementById('langSelector');
+        const langModal = document.getElementById('langModal');
+        const langList = document.getElementById('langList');
+        const currentFlag = document.getElementById('currentFlag');
+        const currentLangName = document.getElementById('currentLangName');
+
+        // Генерация списка языков
+        function renderLanguages() {
+            langList.innerHTML = languages.map(lang => `
+                <div class="lang-item flex items-center gap-3 p-3 rounded-lg cursor-pointer hover:bg-slate-700 transition ${lang.code === currentLang ? 'bg-emerald-900 bg-opacity-30' : ''}" data-lang="${lang.code}">
+                    <span style="font-size: 20px;">${lang.flag}</span>
+                    <span class="text-white font-medium">${lang.name}</span>
+                    ${lang.code === currentLang ? '<span class="ml-auto text-emerald-400">✓</span>' : ''}
+                </div>
+            `).join('');
+
+            // Добавляем обработчики для каждого языка
+            document.querySelectorAll('.lang-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    const newLang = item.dataset.lang;
+                    if (newLang !== currentLang) {
+                        currentLang = newLang;
+                        localStorage.setItem('language', newLang);
+                        updateLanguage();
+                        renderLanguages();
+                    }
+                    langModal.classList.add('hidden');
+                });
+            });
+        }
+
+        // Обновление языка интерфейса
+        function updateLanguage() {
+            const lang = languages.find(l => l.code === currentLang);
+            currentFlag.textContent = lang.flag;
+            currentLangName.textContent = lang.name;
+            updateTexts();
+        }
+
+        // Открытие модального окна выбора языка
+        langSelector.addEventListener('click', () => {
+            langModal.classList.remove('hidden');
+            renderLanguages();
+        });
+
+        // Закрытие модального окна при клике вне его
+        langModal.addEventListener('click', (e) => {
+            if (e.target === langModal) {
+                langModal.classList.add('hidden');
+            }
+        });
+
+        // Инициализация языка при загрузке
+        updateLanguage();
+
+        // Переключение темы по категории
+        const categorySelect = document.getElementById('categorySelect');
+        categorySelect.addEventListener('change', (e) => {
+            const body = document.body;
+            // Удаляем все темы
+            body.classList.remove('theme-ufc', 'theme-cs2', 'theme-dota', 'theme-hockey', 'theme-boxing', 'theme-basketball');
+            // Добавляем нужную тему
+            if (e.target.value !== 'football') {
+                body.classList.add('theme-' + e.target.value);
+            }
+        });
+
+        // Инициализация при загрузке страницы
+        initAttempts();
+
+        // Click to upload
+        uploadArea.addEventListener('click', () => {
+            if (!selectedFile) {
+                fileInput.click();
+            }
+        });
+
+        // File input change
+        fileInput.addEventListener('change', (e) => {
+            handleFile(e.target.files[0]);
+        });
+
+        // Change image button
+        changeImageBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            resetUI();
+        });
+
+        // Paste from clipboard
+        document.addEventListener('paste', (e) => {
+            const items = e.clipboardData?.items;
+            if (items) {
+                for (let item of items) {
+                    if (item.type.startsWith('image/')) {
+                        const file = item.getAsFile();
+                        handleFile(file);
+                        break;
+                    }
+                }
+            }
+        });
+
+        // Drag and drop
+        uploadArea.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadArea.classList.add('dragover');
+        });
+
+        uploadArea.addEventListener('dragleave', () => {
+            uploadArea.classList.remove('dragover');
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadArea.classList.remove('dragover');
+            if (e.dataTransfer.files.length > 0) {
+                handleFile(e.dataTransfer.files[0]);
+            }
+        });
+
+        function resetUI() {
+            selectedFile = null;
+            fileInput.value = '';
+            uploadPrompt.classList.remove('hidden');
+            imagePreview.classList.add('hidden');
+            analyzeBtn.classList.add('hidden');
+            attemptsInfo.classList.add('hidden');  // Скрываем счетчик
+            resultsSection.classList.add('hidden');
+            errorArea.classList.add('hidden');
+        }
+
+        // Handle file selection
+        function handleFile(file) {
+            const t = translations[currentLang];
+            if (!file || !file.type.startsWith('image/')) {
+                showError(t.errorImage);
+                return;
+            }
+
+            if (file.size > 10 * 1024 * 1024) {
+                showError(t.errorSize);
+                return;
+            }
+
+            selectedFile = file;
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                previewImg.src = e.target.result;
+                uploadPrompt.classList.add('hidden');
+                imagePreview.classList.remove('hidden');
+                analyzeBtn.classList.remove('hidden');
+                attemptsInfo.classList.remove('hidden');  // Показываем счетчик
+                resultsSection.classList.add('hidden');
+                errorArea.classList.add('hidden');
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // Analyze button click
+        analyzeBtn.addEventListener('click', async () => {
+            if (!selectedFile) return;
+
+            const t = translations[currentLang];
+
+            // Show loading state
+            analyzeBtn.disabled = true;
+            btnText.textContent = t.analyzing;
+            btnSpinner.classList.remove('hidden');
+            resultsSection.classList.add('hidden');
+            errorArea.classList.add('hidden');
+
+            const formData = new FormData();
+            formData.append('image', selectedFile);
+            if (userId) {
+                formData.append('user_id', userId);
+            }
+
+            try {
+                const response = await fetch(`${API_BASE}/analyze`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (response.status === 429) {
+                    // Лимит исчерпан
+                    if (data.attempts) {
+                        updateAttemptsDisplay(data.attempts);
+                    }
+                    // Показываем ошибку с кнопкой покупки
+                    showError(
+                        data.error || 'Вы исчерпали все попытки на сегодня!',
+                        data.purchase_url,
+                        data.purchase_text
+                    );
+                    return;
+                }
+
+                if (data.success) {
+                    // Обновляем счетчик попыток с сервера
+                    if (data.attempts) {
+                        const remaining = updateAttemptsDisplay(data.attempts);
+                        
+                        // Если попытки закончились, показываем уведомление
+                        if (remaining === 0) {
+                            setTimeout(() => {
+                                showError('Это была ваша последняя попытка на сегодня!');
+                            }, 1000);
+                        }
+                    }
+                    
+                    // Форматируем и отображаем результаты
+                    displayResults(data);
+                    resultsSection.classList.remove('hidden');
+                } else {
+                    showError(data.error || 'Произошла ошибка при анализе');
+                }
+            } catch (error) {
+                showError('Ошибка подключения к серверу: ' + error.message);
+            } finally {
+                analyzeBtn.disabled = false;
+                btnText.textContent = t.analyzeBtn;
+                btnSpinner.classList.add('hidden');
+            }
+        });
+
+        function displayResults(data) {
+            // Получаем данные от AI
+            const confidence = data.confidence || 70;
+            const recommendedBet = data.recommended_bet || 'Анализ';
+            const analysisText = data.analysis || data.description || '';
+            
+            // Отображаем уверенность AI
+            confidenceValue.textContent = confidence + '%';
+            
+            // Отображаем рекомендованную ставку
+            signalValue.textContent = recommendedBet;
+            
+            // Генерируем статистику событий на основе уверенности AI
+            // Основная ставка получает процент уверенности
+            // Остальные варианты - рассчитываются относительно
+            const baseConfidence = confidence;
+            const stats = [
+                { label: recommendedBet, percent: baseConfidence },
+                { label: 'Тотал > 2.5', percent: Math.max(40, 100 - baseConfidence - 5) },
+                { label: 'Тотал < 3.5', percent: Math.max(45, baseConfidence - 18) },
+                { label: 'Обе забьют? Да', percent: Math.max(50, baseConfidence - 10) }
+            ];
+            
+            eventStats.innerHTML = stats.map(stat => `
+                <div class="flex items-center justify-between">
+                    <span class="text-gray-300 text-xs flex-1">${stat.label}</span>
+                    <div class="flex items-center gap-2 flex-1">
+                        <div class="progress-bar flex-1">
+                            <div class="progress-fill" style="width: ${stat.percent}%"></div>
+                        </div>
+                        <span class="text-white text-xs font-bold w-8 text-right">${stat.percent}%</span>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Форматируем текст аналитики
+            let formatted = analysisText
+                .replace(/\\n\\n/g, '<br><br>')  // Двойные переносы
+                .replace(/\\n/g, '<br>')          // Одинарные переносы
+                .replace(/\n\n/g, '<br><br>')     // Реальные двойные переносы
+                .replace(/\n/g, '<br>')           // Реальные одинарные переносы
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>');  // Жирный текст
+            
+            analyticsText.innerHTML = formatted;
+        }
+
+        function showError(message, purchaseUrl = null, purchaseText = null) {
+            // Очищаем предыдущее содержимое
+            errorText.innerHTML = '';
+            
+            // Добавляем сообщение об ошибке
+            const messageDiv = document.createElement('div');
+            messageDiv.textContent = message;
+            messageDiv.className = 'mb-3';
+            errorText.appendChild(messageDiv);
+            
+            // Если есть ссылка на покупку, показываем кнопку
+            if (purchaseUrl && purchaseText) {
+                const purchaseBtn = document.createElement('a');
+                purchaseBtn.href = purchaseUrl;
+                purchaseBtn.target = '_blank';
+                purchaseBtn.className = 'inline-block bg-emerald-500 hover:bg-emerald-600 text-white font-semibold py-2 px-4 rounded-lg transition-colors mt-2';
+                purchaseBtn.textContent = purchaseText;
+                errorText.appendChild(purchaseBtn);
+            }
+            
+            errorArea.classList.remove('hidden');
+            
+            // Автоскрытие только если нет кнопки покупки
+            if (!purchaseUrl) {
+                setTimeout(() => {
+                    errorArea.classList.add('hidden');
+                }, 5000);
+            }
+        }
+    </script>
+</body>
+</html>
